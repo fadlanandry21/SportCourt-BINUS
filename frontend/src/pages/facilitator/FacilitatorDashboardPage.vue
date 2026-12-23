@@ -97,7 +97,7 @@ async function handleReject(reason) {
 
     <template v-else-if="data">
       <div class="grid-stats" style="margin-top: 20px">
-        <StatCard label="Pending Bookings" :value="data.summary.pending_bookings" hint="Menunggu approval" :icon="Clock" accent />
+        <StatCard label="Pending Bookings" :value="data.summary.pending_bookings" hint="Menunggu approval" :icon="Clock"/>
         <StatCard label="Confirmed Hari Ini" :value="data.summary.confirmed_today" hint="Disetujui untuk hari ini" :icon="CalendarCheck2" />
         <StatCard label="Total Booking Hari Ini" :value="data.summary.total_bookings_today" hint="Pending + aktif hari ini" :icon="CalendarRange" />
         <StatCard label="Slot Tersedia Hari Ini" :value="data.summary.available_slots_today" hint="Masih bisa dipesan" :icon="CheckCircle2" />

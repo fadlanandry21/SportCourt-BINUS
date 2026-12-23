@@ -58,8 +58,8 @@ onMounted(load)
 
     <template v-else-if="data">
       <div class="grid-stats" style="margin-top: 20px">
-        <StatCard label="Total Pengguna" :value="data.summary.total_users" :icon="Users" />
-        <StatCard label="Akun Aktif" :value="data.summary.active_users" :icon="UserCheck" accent />
+        <StatCard label="Total Pengguna" :value="data.summary.total_users" :icon="Users"/>
+        <StatCard label="Akun Aktif" :value="data.summary.active_users" :icon="UserCheck"/>
         <StatCard label="Akun Nonaktif" :value="data.summary.inactive_users" :icon="UserX" />
         <StatCard label="Total Booking" :value="data.summary.total_bookings ?? 0" hint="Seluruh reservasi sistem" :icon="CalendarCheck2" />
         <StatCard

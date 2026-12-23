@@ -60,7 +60,6 @@ onMounted(load)
           :value="dashboard.summary.pending_count"
           hint="Batas proses Facilitator 30 menit"
           :icon="Clock"
-          accent
         />
         <StatCard
           label="Booking Disetujui"
