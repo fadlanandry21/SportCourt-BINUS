@@ -8,6 +8,8 @@ import StatusBadge from '@/components/common/StatusBadge.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
+import AreaLineChartCard from '@/components/charts/AreaLineChartCard.vue'
+import DonutChartCard from '@/components/charts/DonutChartCard.vue'
 import { useAuthStore } from '@/stores/auth'
 import { reportService } from '@/services/report'
 import { DAY_NAMES, extractErrorMessage, formatDate, formatTimeRange } from '@/utils/formatters'
@@ -71,6 +73,25 @@ onMounted(load)
           :value="dashboard.summary.total_bookings"
           hint="Seluruh pengajuan Anda"
           :icon="ListChecks"
+        />
+      </div>
+
+      <div class="grid-2" style="margin-top: 20px">
+        <AreaLineChartCard
+          title="Aktivitas Booking Pribadi"
+          subtitle="Tren pengajuan booking 6 bulan terakhir"
+          :data="dashboard.charts?.monthly_activity || []"
+          label-key="label"
+          primary-key="total"
+          primary-label="Jumlah Booking"
+          primary-color="#123458"
+        />
+        <DonutChartCard
+          title="Distribusi Status Booking"
+          subtitle="Proporsi seluruh status pengajuan Anda"
+          :data="dashboard.charts?.by_status || []"
+          label-key="label"
+          value-key="total"
         />
       </div>
 

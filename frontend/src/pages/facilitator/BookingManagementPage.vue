@@ -43,7 +43,7 @@ async function loadSports() {
     const res = await facilityService.listSports()
     sports.value = res.data || []
   } catch {
-    // Non-fatal
+    // Non-fatal LoadSport
   }
 }
 

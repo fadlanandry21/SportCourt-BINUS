@@ -1,4 +1,5 @@
 import axios from 'axios'
+import { useGlobalLoading } from '@/composables/useGlobalLoading'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api',
@@ -12,14 +13,30 @@ const api = axios.create({
 })
 
 let unauthorizedHandler = null
+const globalLoading = useGlobalLoading()
 
 export function setUnauthorizedHandler(handler) {
   unauthorizedHandler = handler
 }
 
-api.interceptors.response.use(
-  (response) => response,
+api.interceptors.request.use(
+  (config) => {
+    globalLoading.start()
+    return config
+  },
   (error) => {
+    globalLoading.stop()
+    return Promise.reject(error)
+  }
+)
+
+api.interceptors.response.use(
+  (response) => {
+    globalLoading.stop()
+    return response
+  },
+  (error) => {
+    globalLoading.stop()
     const status = error?.response?.status
     if (status === 401 && unauthorizedHandler) {
       unauthorizedHandler(error)

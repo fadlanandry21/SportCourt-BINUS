@@ -300,7 +300,7 @@ class BookingService
                 'old_status' => ReservationStatus::CONFIRMED,
                 'new_status' => $outcome,
                 'notes' => $outcome === ReservationStatus::COMPLETED
-                    ? 'Penggunaan fasilitas selesai.'
+                    ? 'Booking Finished — penggunaan fasilitas selesai.'
                     : 'Pemesan tidak hadir (no-show).',
                 'created_at' => now(),
             ]);
@@ -366,6 +366,62 @@ class BookingService
         }
 
         return $expiredCount;
+    }
+
+    /**
+     * Automatically mark confirmed bookings whose booking date has passed as Booking Finished (completed).
+     */
+    public function finishPastConfirmedReservations(): int
+    {
+        $todayStr = today()->format('Y-m-d');
+
+        $candidates = Reservation::query()
+            ->join('facility_slots', 'reservations.facility_slot_id', '=', 'facility_slots.id')
+            ->where('reservations.status', ReservationStatus::CONFIRMED->value)
+            ->whereDate('facility_slots.slot_date', '<', $todayStr)
+            ->select(['reservations.id', 'reservations.facility_slot_id'])
+            ->get();
+
+        $finishedCount = 0;
+
+        foreach ($candidates as $candidate) {
+            $didFinish = DB::transaction(function () use ($candidate, $todayStr) {
+                $slot = FacilitySlot::where('id', $candidate->facility_slot_id)->lockForUpdate()->first();
+                $locked = Reservation::where('id', $candidate->id)->lockForUpdate()->first();
+
+                if (! $locked || ! $slot || $locked->status !== ReservationStatus::CONFIRMED) {
+                    return false;
+                }
+
+                if ($slot->slot_date->format('Y-m-d') >= $todayStr) {
+                    return false;
+                }
+
+                $locked->update(['status' => ReservationStatus::COMPLETED]);
+
+                ReservationStatusHistory::create([
+                    'reservation_id' => $locked->id,
+                    'changed_by' => null,
+                    'old_status' => ReservationStatus::CONFIRMED,
+                    'new_status' => ReservationStatus::COMPLETED,
+                    'notes' => 'Status otomatis berubah menjadi Booking Finished karena tanggal booking telah terlewati.',
+                    'created_at' => now(),
+                ]);
+
+                $this->auditLogService->log(null, 'reservation.auto_finished', 'Reservation', $locked->id, [
+                    'booking_code' => $locked->booking_code,
+                    'slot_date' => $slot->slot_date->format('Y-m-d'),
+                ]);
+
+                return true;
+            });
+
+            if ($didFinish) {
+                $finishedCount++;
+            }
+        }
+
+        return $finishedCount;
     }
 
     public function blockSlot(User $facilitator, FacilitySlot $slot, string $reason): FacilitySlot

@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+import LandingPage from '@/pages/public/LandingPage.vue'
 import LoginPage from '@/pages/auth/LoginPage.vue'
 import RegisterPage from '@/pages/auth/RegisterPage.vue'
 import ForbiddenPage from '@/pages/errors/ForbiddenPage.vue'
@@ -28,7 +29,21 @@ import UserManagementPage from '@/pages/admin/UserManagementPage.vue'
 import UserDetailPage from '@/pages/admin/UserDetailPage.vue'
 
 const routes = [
-  { path: '/', redirect: '/login' },
+  {
+    path: '/',
+    name: 'landing',
+    component: LandingPage,
+    meta: { title: 'Beranda' },
+  },
+  {
+    path: '/dashboard',
+    name: 'dashboard-redirect',
+    meta: { requiresAuth: true },
+    beforeEnter: () => {
+      const auth = useAuthStore()
+      return auth.homeRouteForRole(auth.role)
+    },
+  },
   {
     path: '/login',
     name: 'login',

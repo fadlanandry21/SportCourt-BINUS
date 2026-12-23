@@ -26,6 +26,8 @@ class ReservationController extends Controller
     {
         $this->authorize('viewAny', Reservation::class);
 
+        $this->bookingService->finishPastConfirmedReservations();
+
         $validated = $request->validate([
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(ReservationStatus::values())],
@@ -126,6 +128,9 @@ class ReservationController extends Controller
     public function show(Reservation $reservation): JsonResponse
     {
         $this->authorize('view', $reservation);
+
+        $this->bookingService->finishPastConfirmedReservations();
+        $reservation->refresh();
 
         $reservation->load(['user', 'facility', 'sport', 'slot', 'reviewer', 'statusHistories.changer']);
 

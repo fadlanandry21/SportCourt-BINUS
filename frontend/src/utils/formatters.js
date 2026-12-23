@@ -4,7 +4,7 @@ export const STATUS_META = {
   rejected: { label: 'Ditolak', tone: 'danger' },
   cancelled: { label: 'Dibatalkan', tone: 'muted' },
   expired: { label: 'Kedaluwarsa', tone: 'muted' },
-  completed: { label: 'Selesai', tone: 'available' },
+  completed: { label: 'Booking Finished', tone: 'available' },
   no_show: { label: 'Tidak Hadir', tone: 'danger' },
   available: { label: 'Tersedia', tone: 'available' },
   booked: { label: 'Terpesan', tone: 'confirmed' },

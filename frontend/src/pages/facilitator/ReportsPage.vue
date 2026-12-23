@@ -127,12 +127,6 @@ onMounted(load)
             accent
           />
         </div>
-
-        <div class="formula-box">
-          <Info :size="16" />
-          <span><strong>Formula Utilisasi:</strong> {{ utilization.formula }}</span>
-        </div>
-
         <div class="grid-2" style="margin-top: 20px">
           <section class="card" style="box-shadow: none">
             <h2 class="section-title" style="margin-bottom: 12px">Distribusi Per Olahraga</h2>

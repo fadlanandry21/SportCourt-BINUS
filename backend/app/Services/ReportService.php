@@ -19,6 +19,8 @@ class ReportService
 
     public function getUserDashboard(User $user): array
     {
+        app(BookingService::class)->finishPastConfirmedReservations();
+
         $today = today()->format('Y-m-d');
         $nowTime = now()->format('H:i:s');
 
@@ -59,6 +61,39 @@ class ReportService
             ->orderBy('id')
             ->first();
 
+        $byStatusRaw = Reservation::where('user_id', $user->id)
+            ->select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $byStatus = collect($byStatusRaw)->map(fn ($total, $st) => [
+            'status' => $st,
+            'label' => ReservationStatus::tryFrom((string) $st)?->label() ?? (string) $st,
+            'total' => (int) $total,
+        ])->values();
+
+        $sixMonthsStart = today()->subMonths(5)->startOfMonth();
+        $monthlyRaw = Reservation::query()
+            ->join('facility_slots', 'reservations.facility_slot_id', '=', 'facility_slots.id')
+            ->where('reservations.user_id', $user->id)
+            ->whereDate('facility_slots.slot_date', '>=', $sixMonthsStart->format('Y-m-d'))
+            ->select(
+                DB::raw("DATE_FORMAT(facility_slots.slot_date, '%Y-%m') as month"),
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy(DB::raw("DATE_FORMAT(facility_slots.slot_date, '%Y-%m')"))
+            ->pluck('total', 'month');
+
+        $monthlyActivity = collect(range(5, 0))->map(function (int $offset) use ($monthlyRaw) {
+            $dt = today()->subMonths($offset)->startOfMonth();
+            $key = $dt->format('Y-m');
+            return [
+                'month' => $key,
+                'label' => $dt->translatedFormat('M Y'),
+                'total' => (int) ($monthlyRaw[$key] ?? 0),
+            ];
+        })->values();
+
         return [
             'summary' => [
                 'pending_count' => $pendingCount,
@@ -68,11 +103,17 @@ class ReportService
             'next_booking' => $nextBooking,
             'recent_bookings' => $recentBookings,
             'facility' => $facility,
+            'charts' => [
+                'by_status' => $byStatus,
+                'monthly_activity' => $monthlyActivity,
+            ],
         ];
     }
 
     public function getFacilitatorDashboard(): array
     {
+        app(BookingService::class)->finishPastConfirmedReservations();
+
         $todayStr = today()->format('Y-m-d');
 
         $pendingTotal = Reservation::where('status', ReservationStatus::PENDING)->count();
@@ -113,6 +154,49 @@ class ReportService
             ->limit(8)
             ->get();
 
+        $facByStatusRaw = Reservation::select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $facByStatus = collect($facByStatusRaw)->map(fn ($total, $st) => [
+            'status' => $st,
+            'label' => ReservationStatus::tryFrom((string) $st)?->label() ?? (string) $st,
+            'total' => (int) $total,
+        ])->values();
+
+        $facBySport = Reservation::query()
+            ->join('sports', 'reservations.sport_id', '=', 'sports.id')
+            ->select('sports.id as sport_id', 'sports.name as sport_name', DB::raw('COUNT(*) as total'))
+            ->groupBy('sports.id', 'sports.name')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn ($row) => [
+                'sport_id' => (int) $row->sport_id,
+                'sport_name' => $row->sport_name,
+                'total' => (int) $row->total,
+            ])->values();
+
+        $sevenDaysStart = today()->subDays(6);
+        $util7 = $this->getUtilizationReport($sevenDaysStart, today());
+        $bookings7Raw = Reservation::query()
+            ->join('facility_slots', 'reservations.facility_slot_id', '=', 'facility_slots.id')
+            ->whereBetween('facility_slots.slot_date', [$sevenDaysStart->format('Y-m-d'), $todayStr])
+            ->select('facility_slots.slot_date', DB::raw('COUNT(*) as total'))
+            ->groupBy('facility_slots.slot_date')
+            ->pluck('total', 'facility_slots.slot_date');
+
+        $utilMap = collect($util7['daily'])->keyBy('date');
+        $dailyTrend = collect(range(6, 0))->map(function (int $offset) use ($bookings7Raw, $utilMap) {
+            $dt = today()->subDays($offset);
+            $key = $dt->format('Y-m-d');
+            return [
+                'date' => $key,
+                'label' => $dt->format('d M'),
+                'total_bookings' => (int) ($bookings7Raw[$key] ?? 0),
+                'utilization_percent' => (float) ($utilMap[$key]['utilization_percent'] ?? 0),
+            ];
+        })->values();
+
         return [
             'summary' => [
                 'pending_bookings' => $pendingTotal,
@@ -138,14 +222,22 @@ class ReportService
                 ] : null,
             ])->values(),
             'facility' => $facility,
+            'charts' => [
+                'by_status' => $facByStatus,
+                'by_sport' => $facBySport,
+                'daily_trend' => $dailyTrend,
+            ],
         ];
     }
 
     public function getAdminDashboard(): array
     {
+        app(BookingService::class)->finishPastConfirmedReservations();
+
         $totalUsers = User::count();
         $activeUsers = User::where('is_active', true)->count();
         $inactiveUsers = User::where('is_active', false)->count();
+        $totalBookings = Reservation::count();
 
         $byRole = User::select('role', DB::raw('COUNT(*) as total'))
             ->groupBy('role')
@@ -153,11 +245,65 @@ class ReportService
 
         $recentUsers = User::latest('created_at')->limit(5)->get();
 
+        $byStatusRaw = Reservation::select('status', DB::raw('COUNT(*) as total'))
+            ->groupBy('status')
+            ->pluck('total', 'status');
+
+        $byStatus = collect($byStatusRaw)->map(fn ($total, $st) => [
+            'status' => $st,
+            'label' => ReservationStatus::tryFrom((string) $st)?->label() ?? (string) $st,
+            'total' => (int) $total,
+        ])->values();
+
+        $bySport = Reservation::query()
+            ->join('sports', 'reservations.sport_id', '=', 'sports.id')
+            ->select('sports.id as sport_id', 'sports.name as sport_name', DB::raw('COUNT(*) as total'))
+            ->groupBy('sports.id', 'sports.name')
+            ->orderByDesc('total')
+            ->get()
+            ->map(fn ($row) => [
+                'sport_id' => (int) $row->sport_id,
+                'sport_name' => $row->sport_name,
+                'total' => (int) $row->total,
+            ])->values();
+
+        $sixMonthsStart = today()->subMonths(5)->startOfMonth();
+        $monthlyBookingsRaw = Reservation::query()
+            ->join('facility_slots', 'reservations.facility_slot_id', '=', 'facility_slots.id')
+            ->whereDate('facility_slots.slot_date', '>=', $sixMonthsStart->format('Y-m-d'))
+            ->select(
+                DB::raw("DATE_FORMAT(facility_slots.slot_date, '%Y-%m') as month"),
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy(DB::raw("DATE_FORMAT(facility_slots.slot_date, '%Y-%m')"))
+            ->pluck('total', 'month');
+
+        $monthlyUsersRaw = User::query()
+            ->where('created_at', '>=', $sixMonthsStart->startOfDay())
+            ->select(
+                DB::raw("DATE_FORMAT(created_at, '%Y-%m') as month"),
+                DB::raw('COUNT(*) as total')
+            )
+            ->groupBy(DB::raw("DATE_FORMAT(created_at, '%Y-%m')"))
+            ->pluck('total', 'month');
+
+        $monthlyTrend = collect(range(5, 0))->map(function (int $offset) use ($monthlyBookingsRaw, $monthlyUsersRaw) {
+            $dt = today()->subMonths($offset)->startOfMonth();
+            $key = $dt->format('Y-m');
+            return [
+                'month' => $key,
+                'label' => $dt->translatedFormat('M Y'),
+                'bookings' => (int) ($monthlyBookingsRaw[$key] ?? 0),
+                'new_users' => (int) ($monthlyUsersRaw[$key] ?? 0),
+            ];
+        })->values();
+
         return [
             'summary' => [
                 'total_users' => $totalUsers,
                 'active_users' => $activeUsers,
                 'inactive_users' => $inactiveUsers,
+                'total_bookings' => $totalBookings,
                 'role_counts' => [
                     'user' => (int) ($byRole[UserRole::USER->value] ?? 0),
                     'facilitator' => (int) ($byRole[UserRole::FACILITATOR->value] ?? 0),
@@ -165,6 +311,11 @@ class ReportService
                 ],
             ],
             'recent_users' => $recentUsers,
+            'charts' => [
+                'by_status' => $byStatus,
+                'by_sport' => $bySport,
+                'monthly_trend' => $monthlyTrend,
+            ],
         ];
     }
 

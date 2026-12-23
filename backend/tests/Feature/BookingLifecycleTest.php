@@ -144,4 +144,38 @@ class BookingLifecycleTest extends TestCase
         $this->actingAs($facilitator)->postJson("/api/reservations/{$id}/approve")
             ->assertStatus(409);
     }
+
+    public function test_past_confirmed_booking_automatically_becomes_booking_finished(): void
+    {
+        [$facility, $futsal] = $this->seedCourt();
+        $user = User::factory()->create();
+
+        $pastSlot = FacilitySlot::create([
+            'facility_id' => $facility->id,
+            'slot_date' => today()->subDays(2)->format('Y-m-d'),
+            'start_time' => '09:00:00',
+            'end_time' => '10:00:00',
+            'status' => SlotStatus::BOOKED,
+        ]);
+
+        $reservation = Reservation::create([
+            'booking_code' => 'BC-2026-000555',
+            'user_id' => $user->id,
+            'facility_id' => $facility->id,
+            'sport_id' => $futsal->id,
+            'facility_slot_id' => $pastSlot->id,
+            'status' => ReservationStatus::CONFIRMED,
+        ]);
+
+        $this->actingAs($user)
+            ->getJson('/api/reservations')
+            ->assertOk()
+            ->assertJsonPath('data.0.status', ReservationStatus::COMPLETED->value)
+            ->assertJsonPath('data.0.status_label', 'Booking Finished');
+
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservation->id,
+            'status' => ReservationStatus::COMPLETED->value,
+        ]);
+    }
 }

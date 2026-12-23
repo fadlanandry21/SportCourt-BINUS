@@ -9,6 +9,9 @@ import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 import ConfirmDialog from '@/components/common/ConfirmDialog.vue'
+import AreaLineChartCard from '@/components/charts/AreaLineChartCard.vue'
+import BarChartCard from '@/components/charts/BarChartCard.vue'
+import DonutChartCard from '@/components/charts/DonutChartCard.vue'
 import { reportService } from '@/services/report'
 import { bookingService } from '@/services/booking'
 import { useToast } from '@/composables/useToast'
@@ -99,6 +102,40 @@ async function handleReject(reason) {
         <StatCard label="Total Booking Hari Ini" :value="data.summary.total_bookings_today" hint="Pending + aktif hari ini" :icon="CalendarRange" />
         <StatCard label="Slot Tersedia Hari Ini" :value="data.summary.available_slots_today" hint="Masih bisa dipesan" :icon="CheckCircle2" />
         <StatCard label="Utilisasi Hari Ini" :value="`${data.summary.utilization_today_percent}%`" hint="Slot terpesan / operasional" :icon="Gauge" />
+      </div>
+
+      <div class="grid-2" style="margin-top: 20px">
+        <AreaLineChartCard
+          title="Tren Booking &amp; Utilisasi (7 Hari)"
+          subtitle="Aktivitas harian dan persentase keterisian lapangan"
+          :data="data.charts?.daily_trend || []"
+          label-key="label"
+          primary-key="total_bookings"
+          primary-label="Total Booking"
+          secondary-key="utilization_percent"
+          secondary-label="Utilisasi (%)"
+          primary-color="#123458"
+          secondary-color="#FFD758"
+        />
+        <BarChartCard
+          title="Distribusi Booking per Olahraga"
+          subtitle="Jumlah booking berdasarkan kategori olahraga"
+          :data="data.charts?.by_sport || []"
+          label-key="sport_name"
+          value-key="total"
+          series-label="Total Booking"
+          color="#123458"
+        />
+      </div>
+
+      <div style="margin-top: 20px">
+        <DonutChartCard
+          title="Distribusi Status Booking"
+          subtitle="Perbandingan booking pending, diterima, ditolak, dan selesai"
+          :data="data.charts?.by_status || []"
+          label-key="label"
+          value-key="total"
+        />
       </div>
 
       <div class="grid-2" style="margin-top: 20px">

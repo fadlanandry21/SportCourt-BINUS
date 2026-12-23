@@ -27,6 +27,7 @@ class DashboardController extends Controller
             'next_booking' => $data['next_booking'] ? new ReservationResource($data['next_booking']) : null,
             'recent_bookings' => ReservationResource::collection($data['recent_bookings']),
             'facility' => $data['facility'] ? new FacilityResource($data['facility']) : null,
+            'charts' => $data['charts'],
         ], 'User dashboard retrieved.');
     }
 
@@ -39,6 +40,7 @@ class DashboardController extends Controller
             'latest_pending' => ReservationResource::collection($data['latest_pending']),
             'today_schedule' => $data['today_schedule'],
             'facility' => $data['facility'] ? new FacilityResource($data['facility']) : null,
+            'charts' => $data['charts'],
         ], 'Facilitator dashboard retrieved.');
     }
 
@@ -49,6 +51,7 @@ class DashboardController extends Controller
         return ApiResponse::success([
             'summary' => $data['summary'],
             'recent_users' => UserResource::collection($data['recent_users']),
+            'charts' => $data['charts'],
         ], 'Admin dashboard retrieved.');
     }
 }

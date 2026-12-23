@@ -6,6 +6,8 @@ use App\Enums\UserRole;
 use App\Models\User;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -112,5 +114,35 @@ class AuthenticationTest extends TestCase
         $this->actingAs($inactive)
             ->getJson('/api/me')
             ->assertStatus(403);
+    }
+
+    public function test_authenticated_user_can_update_profile_and_upload_avatar(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create([
+            'name' => 'Nama Lama',
+            'email' => 'profil@binus.ac.id',
+        ]);
+
+        $this->actingAs($user)
+            ->putJson('/api/me', [
+                'name' => 'Nama Baru',
+                'university_id' => '2602111222',
+                'user_type' => 'student',
+                'phone' => '08123456789',
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.name', 'Nama Baru')
+            ->assertJsonPath('data.phone', '08123456789');
+
+        $file = UploadedFile::fake()->image('avatar.png', 200, 200);
+
+        $this->actingAs($user)
+            ->postJson('/api/me/avatar', ['avatar' => $file])
+            ->assertOk()
+            ->assertJsonStructure(['data' => ['avatar_url']]);
+
+        $this->assertNotNull($user->fresh()->avatar_path);
+        Storage::disk('public')->assertExists($user->fresh()->avatar_path);
     }
 }

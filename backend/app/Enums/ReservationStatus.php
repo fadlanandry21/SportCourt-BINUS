@@ -20,7 +20,7 @@ enum ReservationStatus: string
             self::REJECTED => 'Ditolak',
             self::CANCELLED => 'Dibatalkan',
             self::EXPIRED => 'Kedaluwarsa',
-            self::COMPLETED => 'Selesai',
+            self::COMPLETED => 'Booking Finished',
             self::NO_SHOW => 'Tidak Hadir',
         };
     }

@@ -9,13 +9,14 @@ class ExpirePendingReservationsCommand extends Command
 {
     protected $signature = 'reservations:expire-pending';
 
-    protected $description = 'Expire pending reservations that exceeded the 30-minute approval window and release their slots.';
+    protected $description = 'Expire overdue pending reservations and mark past confirmed bookings as Booking Finished.';
 
     public function handle(BookingService $bookingService): int
     {
-        $count = $bookingService->expirePendingReservations();
+        $expired = $bookingService->expirePendingReservations();
+        $finished = $bookingService->finishPastConfirmedReservations();
 
-        $this->info("Expired {$count} pending reservation(s).");
+        $this->info("Expired {$expired} pending reservation(s); finished {$finished} past booking(s).");
 
         return self::SUCCESS;
     }

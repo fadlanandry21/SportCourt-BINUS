@@ -18,6 +18,9 @@ Route::post('/auth/register', [AuthController::class, 'register'])->middleware('
 // Authenticated & Active Users
 Route::middleware(['auth', 'active'])->group(function () {
     Route::get('/me', [AuthController::class, 'me']);
+    Route::put('/me', [AuthController::class, 'updateProfile']);
+    Route::post('/me/avatar', [AuthController::class, 'uploadAvatar']);
+    Route::delete('/me/avatar', [AuthController::class, 'deleteAvatar']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
     // Role Dashboards

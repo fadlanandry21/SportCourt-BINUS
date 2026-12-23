@@ -18,7 +18,7 @@ themeStore.init()
 const authStore = useAuthStore(pinia)
 setUnauthorizedHandler(() => {
   authStore.clearSession()
-  if (router.currentRoute.value.path !== '/login') {
+  if (router.currentRoute.value.meta?.requiresAuth) {
     router.push('/login')
   }
 })

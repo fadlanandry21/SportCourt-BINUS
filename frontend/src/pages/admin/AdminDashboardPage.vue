@@ -1,13 +1,16 @@
 <script setup>
 import { onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import { Users, UserCheck, UserX, Shield } from 'lucide-vue-next'
+import { Users, UserCheck, UserX, Shield, CalendarCheck2 } from 'lucide-vue-next'
 import AdminLayout from '@/layouts/AdminLayout.vue'
 import StatCard from '@/components/dashboard/StatCard.vue'
 import StatusBadge from '@/components/common/StatusBadge.vue'
 import LoadingSkeleton from '@/components/common/LoadingSkeleton.vue'
 import ErrorState from '@/components/common/ErrorState.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
+import AreaLineChartCard from '@/components/charts/AreaLineChartCard.vue'
+import BarChartCard from '@/components/charts/BarChartCard.vue'
+import DonutChartCard from '@/components/charts/DonutChartCard.vue'
 import { reportService } from '@/services/report'
 import { extractErrorMessage, formatDateTime } from '@/utils/formatters'
 
@@ -58,11 +61,46 @@ onMounted(load)
         <StatCard label="Total Pengguna" :value="data.summary.total_users" :icon="Users" />
         <StatCard label="Akun Aktif" :value="data.summary.active_users" :icon="UserCheck" accent />
         <StatCard label="Akun Nonaktif" :value="data.summary.inactive_users" :icon="UserX" />
+        <StatCard label="Total Booking" :value="data.summary.total_bookings ?? 0" hint="Seluruh reservasi sistem" :icon="CalendarCheck2" />
         <StatCard
           label="Distribusi Role"
           :value="`${data.summary.role_counts.user}U / ${data.summary.role_counts.facilitator}F / ${data.summary.role_counts.admin}A`"
           hint="User / Facilitator / Admin"
           :icon="Shield"
+        />
+      </div>
+
+      <div class="grid-2" style="margin-top: 20px">
+        <AreaLineChartCard
+          title="Tren Booking &amp; Aktivitas Pengguna Bulanan"
+          subtitle="Perbandingan jumlah booking dan pendaftaran akun (6 bulan terakhir)"
+          :data="data.charts?.monthly_trend || []"
+          label-key="label"
+          primary-key="bookings"
+          primary-label="Booking"
+          secondary-key="new_users"
+          secondary-label="Pengguna Baru"
+          primary-color="#123458"
+          secondary-color="#FFD758"
+        />
+        <BarChartCard
+          title="Distribusi Kategori Olahraga"
+          subtitle="Total booking per cabang olahraga"
+          :data="data.charts?.by_sport || []"
+          label-key="sport_name"
+          value-key="total"
+          series-label="Total Booking"
+          color="#123458"
+        />
+      </div>
+
+      <div style="margin-top: 20px">
+        <DonutChartCard
+          title="Distribusi Status Booking"
+          subtitle="Ringkasan seluruh status pemesanan lapangan"
+          :data="data.charts?.by_status || []"
+          label-key="label"
+          value-key="total"
         />
       </div>
 
@@ -117,15 +155,12 @@ onMounted(load)
           <div v-else class="log-list">
             <div v-for="log in logs" :key="log.id" class="log-item">
               <div class="log-top">
-                <code>{{ log.action }}</code>
+                <span class="log-badge">{{ log.action_label || log.action }}</span>
                 <span class="text-xs text-muted">{{ formatDateTime(log.created_at) }}</span>
               </div>
-              <div class="text-sm" style="margin-top: 4px">
-                Target User #{{ log.entity_id }}
-                <span v-if="log.user"> • oleh {{ log.user.name }}</span>
-              </div>
-              <div v-if="log.metadata" class="text-xs text-muted" style="margin-top: 2px">
-                {{ JSON.stringify(log.metadata) }}
+              <div class="log-summary">{{ log.summary }}</div>
+              <div v-if="log.user" class="text-xs text-muted">
+                Diproses oleh: <strong>{{ log.user.name }}</strong>
               </div>
             </div>
           </div>
@@ -151,15 +186,35 @@ onMounted(load)
 }
 
 .log-item {
-  padding: 10px 12px;
+  padding: 12px 14px;
   border-radius: var(--radius-sm);
   background-color: var(--color-surface-muted);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
 }
 
 .log-top {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+
+.log-badge {
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: var(--color-surface);
+  border: 1px solid var(--color-border);
+  color: var(--color-primary);
+}
+
+.log-summary {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-text);
 }
 </style>

@@ -61,6 +61,24 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  async function updateProfile(payload) {
+    const res = await authService.updateProfile(payload)
+    user.value = res.data
+    return user.value
+  }
+
+  async function uploadAvatar(file) {
+    const res = await authService.uploadAvatar(file)
+    user.value = res.data
+    return user.value
+  }
+
+  async function deleteAvatar() {
+    const res = await authService.deleteAvatar()
+    user.value = res.data
+    return user.value
+  }
+
   async function logout() {
     loading.value = true
     try {
@@ -89,6 +107,9 @@ export const useAuthStore = defineStore('auth', () => {
     fetchMe,
     login,
     register,
+    updateProfile,
+    uploadAvatar,
+    deleteAvatar,
     logout,
     clearSession,
   }

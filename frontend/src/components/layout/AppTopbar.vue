@@ -46,7 +46,13 @@ async function handleLogout() {
       </button>
 
       <div v-if="auth.user" class="user-chip">
-        <div class="user-avatar">{{ auth.user.name?.slice(0, 2).toUpperCase() }}</div>
+        <img
+          v-if="auth.user.avatar_url"
+          :src="auth.user.avatar_url"
+          :alt="auth.user.name"
+          class="user-avatar-img"
+        />
+        <div v-else class="user-avatar">{{ auth.user.name?.slice(0, 2).toUpperCase() }}</div>
         <div class="user-meta">
           <div class="user-name">{{ auth.user.name }}</div>
           <div class="user-role">{{ auth.user.role_label }}</div>
@@ -133,6 +139,14 @@ async function handleLogout() {
   font-size: 12px;
   display: grid;
   place-items: center;
+}
+
+.user-avatar-img {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  object-fit: cover;
+  border: 1px solid var(--color-border);
 }
 
 .dark .user-avatar {

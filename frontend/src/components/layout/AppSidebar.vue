@@ -21,9 +21,9 @@ function isActive(path) {
   <div v-if="mobileOpen" class="sidebar-backdrop" @click="$emit('close')" />
   <aside class="sidebar" :class="{ 'sidebar-open': mobileOpen }" aria-label="Navigasi utama">
     <div class="sidebar-brand">
-      <div class="brand-mark">BC</div>
+      <img src="/images/binus-sportcourt-logo.webp" alt="Binus SportCourt" class="brand-logo-sidebar" />
       <div>
-        <div class="brand-name">BinusCourt</div>
+        <div class="brand-name">Binus SportCourt</div>
         <div class="brand-role">{{ roleTitle }}</div>
       </div>
       <button
@@ -51,7 +51,7 @@ function isActive(path) {
     </nav>
 
     <div class="sidebar-foot">
-      <div class="foot-pill">BINUS Campus Sports</div>
+      <div class="foot-pill">Binus @Malang SportCourt</div>
     </div>
   </aside>
 </template>
@@ -82,6 +82,17 @@ function isActive(path) {
   gap: 12px;
   padding: 6px 8px 20px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.brand-logo-sidebar {
+  height: 40px;
+  width: auto;
+  max-width: 68px;
+  border-radius: 10px;
+  object-fit: contain;
+  background-color: #ffffff;
+  padding: 3px 5px;
+  flex-shrink: 0;
 }
 
 .brand-mark {

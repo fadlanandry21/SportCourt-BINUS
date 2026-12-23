@@ -1,8 +1,9 @@
 <script setup>
 import { reactive, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
-import { ShieldCheck, Trophy, LogIn, Eye, EyeOff, AlertCircle } from 'lucide-vue-next'
+import { ShieldCheck, LogIn, Eye, EyeOff, AlertCircle, Mail, Lock } from 'lucide-vue-next'
 import AuthLayout from '@/layouts/AuthLayout.vue'
+import { landingConfig as cfg } from '@/config/landingConfig'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { extractErrorMessage } from '@/utils/formatters'
@@ -51,299 +52,119 @@ async function handleSubmit() {
 
 <template>
   <AuthLayout>
-    <div class="login-shell">
-      <section class="login-hero">
-        <div class="hero-badge">
-          <Trophy :size="15" />
-          <span>BINUS Campus Sports Facility</span>
+    <div class="shell">
+      <section class="visual">
+        <img :src="cfg.hero.imageUrl" :alt="cfg.hero.imageAlt" />
+        <div>
+          <h1>Booking lapangan kampus, tanpa jadwal bentrok.</h1>
+          <p>Lihat jadwal lapangan bersama secara real-time, lalu ajukan booking.</p>
+          <ul aria-label="Olahraga tersedia">
+            <li>Futsal</li>
+            <li>Badminton</li>
+            <li>Basket</li>
+            <li>Voli</li>
+          </ul>
+          <small>Operasional 06.00 – 19.00 WIB, slot 1 jam</small>
         </div>
-        <h1 class="hero-title">BinusCourt</h1>
-        <p class="hero-desc">
-          Sistem pemesanan fasilitas olahraga kampus BINUS. Masuk atau daftar menggunakan alamat
-          email <strong>@binus.ac.id</strong> untuk melihat jadwal lapangan bersama secara
-          real-time dan mengajukan booking.
-        </p>
-
-        <div class="sport-pills">
-          <span class="sport-pill">Futsal</span>
-          <span class="sport-pill">Badminton</span>
-          <span class="sport-pill">Basket</span>
-          <span class="sport-pill">Voli</span>
-        </div>
-
-        <div class="court-illustration" aria-hidden="true">
-          <svg viewBox="0 0 360 170" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect x="8" y="10" width="344" height="150" rx="16" fill="#123458" stroke="#FFD758" stroke-width="2.5" />
-            <rect x="24" y="24" width="312" height="122" rx="8" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
-            <line x1="180" y1="24" x2="180" y2="146" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
-            <circle cx="180" cy="85" r="26" stroke="#FFD758" stroke-width="2.2" />
-            <rect x="24" y="55" width="32" height="60" rx="3" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
-            <rect x="304" y="55" width="32" height="60" rx="3" stroke="rgba(255,255,255,0.45)" stroke-width="2" />
-            <circle cx="180" cy="85" r="5" fill="#FFD758" />
-          </svg>
-        </div>
-
-        <footer class="hero-footer">
-          Jam Operasional Awal: 06.00 – 19.00 WIB • Slot 1 Jam • Single Shared Court
-        </footer>
       </section>
 
-      <section class="login-card card">
-        <div class="card-head">
-          <div class="logo-box">BC</div>
-          <div>
-            <h2 class="section-title">Masuk ke BinusCourt</h2>
-            <p class="text-sm text-muted" style="margin: 2px 0 0">
-              Gunakan email <code>@binus.ac.id</code> Anda.
-            </p>
-          </div>
+      <section class="panel">
+        <div class="brand">
+          <img src="/images/binus-sportcourt-logo.webp" alt="Binus SportCourt" class="logo-img" />
+          <strong>Binus SportCourt</strong>
         </div>
+        <h2>Masuk ke akun Anda</h2>
+        <p class="muted">Gunakan email <strong>@binus.ac.id</strong> Anda.</p>
 
-        <div v-if="errorMessage" class="err-banner" role="alert">
+        <div v-if="errorMessage" class="error" role="alert">
           <AlertCircle :size="16" />
           <span>{{ errorMessage }}</span>
         </div>
 
-        <form class="auth-form" @submit.prevent="handleSubmit">
-          <div class="form-group">
+        <form @submit.prevent="handleSubmit">
+          <div>
             <label class="form-label" for="login-email">Email BINUS</label>
-            <input
-              id="login-email"
-              v-model="form.email"
-              type="email"
-              required
-              autocomplete="email"
-              class="form-control"
-              placeholder="nama@binus.ac.id"
-              :disabled="submitting"
-            />
+            <div class="field">
+              <Mail :size="17" class="field-icon" />
+              <input id="login-email" v-model="form.email" type="email" required autocomplete="email"
+                class="form-control" placeholder="nama@binus.ac.id" :disabled="submitting" />
+            </div>
           </div>
 
-          <div class="form-group">
+          <div>
             <label class="form-label" for="login-password">Password</label>
-            <div class="pw-wrap">
-              <input
-                id="login-password"
-                v-model="form.password"
-                :type="showPassword ? 'text' : 'password'"
-                required
-                autocomplete="current-password"
-                class="form-control pw-input"
-                placeholder="Masukkan password"
-                :disabled="submitting"
-              />
-              <button
-                type="button"
-                class="pw-toggle"
+            <div class="field">
+              <Lock :size="17" class="field-icon" />
+              <input id="login-password" v-model="form.password" :type="showPassword ? 'text' : 'password'"
+                required autocomplete="current-password" class="form-control pw"
+                placeholder="Masukkan password" :disabled="submitting" />
+              <button type="button" class="toggle"
                 :aria-label="showPassword ? 'Sembunyikan password' : 'Tampilkan password'"
-                @click="showPassword = !showPassword"
-              >
-                <EyeOff v-if="showPassword" :size="16" />
-                <Eye v-else :size="16" />
+                @click="showPassword = !showPassword">
+                <EyeOff v-if="showPassword" :size="17" />
+                <Eye v-else :size="17" />
               </button>
             </div>
           </div>
 
-          <button type="submit" class="btn btn-primary submit-btn" :disabled="submitting">
+          <button type="submit" class="btn btn-primary submit" :disabled="submitting">
             <LogIn :size="18" />
             <span>{{ submitting ? 'Memproses...' : 'Masuk' }}</span>
           </button>
         </form>
 
-        <div class="auth-switch">
-          <span class="text-sm text-muted">Belum punya akun?</span>
-          <RouterLink to="/register" class="switch-link">
-            Daftar dengan email @binus.ac.id
-          </RouterLink>
-        </div>
-
-        <div class="security-note">
+        <p class="switch muted">
+          Belum punya akun?
+          <RouterLink to="/register">Daftar sekarang</RouterLink>
+        </p>
+        <p class="note">
           <ShieldCheck :size="15" />
-          <span>Validasi email @binus.ac.id &amp; otorisasi role diverifikasi di server.</span>
-        </div>
+          Gunakan Email & Password BINUS untuk login  
+        </p>
       </section>
     </div>
   </AuthLayout>
 </template>
 
 <style scoped>
-.login-shell {
-  width: 100%;
-  max-width: 1020px;
-  display: grid;
-  grid-template-columns: 1.1fr 0.9fr;
-  gap: 28px;
-  align-items: center;
-}
+.shell { width: 100%; max-width: 1040px; display: grid; grid-template-columns: 1.05fr .95fr; gap: 12px; padding: 12px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 28px; box-shadow: var(--shadow-md); }
+h1, h2, p { margin: 0; }
+
+.visual { position: relative; isolation: isolate; overflow: hidden; min-height: 600px; display: flex; align-items: flex-end; padding: 36px; border-radius: 20px; background: #123458; color: #fff; }
+.visual img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.visual::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(10,32,57,.2), rgba(10,32,57,.96) 75%); }
+.visual h1 { font-size: clamp(26px, 3vw, 36px); line-height: 1.15; letter-spacing: -0.025em; }
+.visual p { margin-top: 12px; font-size: 14.5px; line-height: 1.6; color: rgba(255,255,255,.85); }
+.visual ul { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 20px 0; }
+.visual li { padding: 5px 13px; border-radius: 99px; border: 1px solid rgba(255,255,255,.3); background: rgba(255,255,255,.1); font-size: 12px; font-weight: 600; }
+.visual small { color: #FFD758; font-size: 12px; }
+
+.panel { align-self: center; width: 100%; max-width: 400px; margin: 0 auto; padding: 28px 24px; }
+.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; }
+.logo { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #123458; color: #FFD758; font-weight: 700; }
+.logo-img { height: 60px; width: auto; border-radius: 10px; object-fit: contain; background: #fff; padding: 3px 6px; border: 1px solid var(--color-border); }
+h2 { margin-bottom: 6px; font-size: 26px; letter-spacing: -0.02em; }
+.muted { font-size: 14px; color: var(--color-text-muted); }
+
+.error { display: flex; align-items: center; gap: 8px; margin-top: 18px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: var(--status-danger-bg); color: var(--status-danger-text); border: 1px solid var(--status-danger-border); }
+
+form { display: grid; gap: 18px; margin-top: 24px; }
+.field { position: relative; }
+.field .form-control { width: 100%; height: 48px; padding-left: 42px; border-radius: 12px; }
+.field .pw { padding-right: 46px; }
+.field-icon { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--color-text-muted); pointer-events: none; }
+.toggle { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; padding: 8px; border: 0; background: transparent; color: var(--color-text-muted); cursor: pointer; }
+.submit { width: 100%; height: 48px; justify-content: center; border-radius: 12px; }
+
+.switch { margin-top: 24px; text-align: center; }
+.switch a { font-weight: 600; color: var(--color-primary); }
+.switch a:hover { text-decoration: underline; }
+.note { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--color-border); font-size: 12px; color: var(--color-text-muted); }
+a:focus-visible, button:focus-visible { outline: 3px solid #FFD758; outline-offset: 2px; }
 
 @media (max-width: 860px) {
-  .login-shell {
-    grid-template-columns: 1fr;
-  }
-}
-
-.login-hero {
-  background-color: #123458;
-  color: #f0f0f0;
-  border-radius: 20px;
-  padding: 32px;
-  box-shadow: var(--shadow-md);
-}
-
-.hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background-color: rgba(255, 215, 88, 0.16);
-  color: #FFD758;
-  font-size: 12px;
-  font-weight: 600;
-}
-
-.hero-title {
-  margin: 14px 0 8px;
-  font-size: 34px;
-  font-weight: 700;
-}
-
-.hero-desc {
-  margin: 0;
-  font-size: 14px;
-  color: rgba(240, 240, 240, 0.85);
-}
-
-.sport-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 16px;
-}
-
-.sport-pill {
-  padding: 4px 12px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 600;
-  background-color: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-}
-
-.court-illustration {
-  margin-top: 22px;
-}
-
-.court-illustration svg {
-  width: 100%;
-  height: auto;
-  display: block;
-}
-
-.hero-footer {
-  margin-top: 16px;
-  font-size: 12px;
-  color: rgba(240, 240, 240, 0.72);
-}
-
-.login-card {
-  padding: 28px;
-}
-
-.card-head {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.logo-box {
-  width: 46px;
-  height: 46px;
-  border-radius: 14px;
-  background-color: #FFD758;
-  color: #123458;
-  font-weight: 700;
-  font-size: 18px;
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-
-.err-banner {
-  margin-bottom: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 13px;
-  background-color: var(--status-danger-bg);
-  color: var(--status-danger-text);
-  border: 1px solid var(--status-danger-border);
-}
-
-.auth-form {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.pw-wrap {
-  position: relative;
-}
-
-.pw-input {
-  padding-right: 40px !important;
-}
-
-.pw-toggle {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  background: transparent;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  padding: 4px;
-  display: grid;
-  place-items: center;
-}
-
-.submit-btn {
-  width: 100%;
-  padding: 12px 16px;
-  margin-top: 4px;
-}
-
-.auth-switch {
-  margin-top: 18px;
-  padding-top: 16px;
-  border-top: 1px solid var(--color-border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.switch-link {
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--color-primary);
-}
-
-.switch-link:hover {
-  text-decoration: underline;
-}
-
-.security-note {
-  margin-top: 14px;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  color: var(--color-text-muted);
+  .shell { grid-template-columns: 1fr; max-width: 480px; }
+  .panel { order: -1; }
+  .visual { min-height: 340px; padding: 24px; }
 }
 </style>
